@@ -1,0 +1,17 @@
+# Datos sensibles del curso
+RCA.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.env
+
+# Entornos virtuales
+venv/
+env/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
