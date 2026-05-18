@@ -1,6 +1,6 @@
 # CloudGuide — Asistente de repaso AWS
 
-Chatbot conversacional en español diseñado para ayudar a estudiantes a repasar servicios de AWS en preparación para su certificación. La primera versión está enfocada en EC2, con capacidad de crecer hacia otros servicios de forma modular.
+Chatbot conversacional en español diseñado para ayudar a estudiantes a repasar servicios de AWS en preparación para su certificación. El proyecto crece de forma modular, añadiendo un servicio nuevo por iteración.
 
 ---
 
@@ -23,7 +23,7 @@ pip install openai flask flask-cors openpyxl
 Proyecto/
 ├── servidor.py       # Backend en Python (Flask)
 ├── index.html        # Interfaz web del chat
-├── RCA.xlsx          # Documento de casos reales del curso (opcional)
+├── RCA.xlsx          # Documento de casos reales del curso (no incluido en el repo)
 └── README.md
 ```
 
@@ -73,14 +73,15 @@ El proyecto tiene tres componentes principales:
 
 **servidor.py** es el backend desarrollado en Python con Flask. Se encarga de recibir las preguntas desde la interfaz web, construir el historial de conversación, y enviar las peticiones al modelo con un system prompt especializado en AWS. También lee el archivo `RCA.xlsx` al arrancar y lo incorpora al contexto del modelo, permitiéndole referenciar casos reales documentados por estudiantes del curso.
 
-**index.html** es la interfaz web del chat. Renderiza las respuestas del modelo en formato Markdown, muestra el historial de conversación con burbujas de mensaje, e incluye accesos directos a preguntas frecuentes sobre EC2.
+**index.html** es la interfaz web del chat. Renderiza las respuestas del modelo en formato Markdown, muestra el historial de conversación con burbujas de mensaje, e incluye accesos directos a preguntas frecuentes sobre EC2 y S3.
 
 ### Modelo utilizado
 
 Se eligió **Meta Llama 3.1 8B Instruct** por estar optimizado para seguir instrucciones precisas y responder de forma conversacional. Con 4.92 GB es manejable para correr localmente y ofrece buena calidad de respuesta en español.
 
-### Temas cubiertos (EC2)
+### Temas cubiertos
 
+**EC2 (Elastic Compute Cloud)**
 - Qué es EC2 y para qué sirve
 - Tipos de instancias (General Purpose, Compute Optimized, Memory Optimized, etc.)
 - AMIs (Amazon Machine Images)
@@ -91,10 +92,21 @@ Se eligió **Meta Llama 3.1 8B Instruct** por estar optimizado para seguir instr
 - EBS (Elastic Block Store)
 - User Data y metadatos de instancia
 
+**S3 (Simple Storage Service)**
+- Qué es S3 y para qué sirve
+- Buckets y objetos
+- Clases de almacenamiento: Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier y Deep Archive
+- Permisos y políticas de acceso: Bucket policies, ACLs, Block Public Access
+- Versionado y ciclo de vida de objetos
+- Hosting de sitios estáticos
+- URLs prefirmadas (Presigned URLs)
+- Replicación entre regiones (CRR) y dentro de la misma región (SRR)
+- Cifrado: SSE-S3, SSE-KMS, SSE-C
+
 ### Hoja de ruta
 
 - [x] EC2
-- [ ] S3
+- [x] S3
 - [ ] IAM
 - [ ] VPC
 - [ ] Más servicios según avance del curso
