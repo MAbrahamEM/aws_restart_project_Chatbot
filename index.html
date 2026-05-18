@@ -256,6 +256,29 @@
       border-top: 1px solid var(--border);
       padding: 1rem 1.5rem;
       flex-shrink: 0;
+      position: relative;
+    }
+
+    .upgrade-btn {
+      position: absolute;
+      bottom: 1.1rem;
+      right: 1.5rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .upgrade-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .input-wrap {
@@ -407,6 +430,7 @@
     </button>
   </div>
   <div class="hint">Enter para enviar · Shift+Enter para nueva línea</div>
+  <a class="upgrade-btn" href="mejora.html" target="_blank">⭐ Mejorar plan</a>
 </footer>
 
 <script>
