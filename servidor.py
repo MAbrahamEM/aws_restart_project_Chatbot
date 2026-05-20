@@ -1,8 +1,9 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, Response, stream_with_context
 from flask_cors import CORS
 from openai import OpenAI
 import openpyxl
 import os
+import json
 
 app = Flask(__name__)
 CORS(app)
@@ -106,6 +107,31 @@ Tienes conocimiento profundo sobre los siguientes servicios de AWS:
 
 ---
 
+## IAM (Identity and Access Management)
+
+- Qué es IAM y para qué sirve: servicio para gestionar el acceso a los recursos de AWS de forma segura
+- Usuarios (Users): identidades individuales con credenciales propias para acceder a AWS
+- Grupos (Groups): colecciones de usuarios que comparten los mismos permisos
+- Roles (Roles): identidades con permisos específicos que pueden ser asumidas por usuarios, servicios o cuentas de AWS
+- Políticas (Policies): documentos JSON que definen permisos; se adjuntan a usuarios, grupos o roles
+  - Políticas administradas por AWS: predefinidas y mantenidas por AWS
+  - Políticas administradas por el cliente: creadas y gestionadas por el usuario
+  - Políticas en línea: adjuntas directamente a un único usuario, grupo o rol
+- Principio de mínimo privilegio: otorgar únicamente los permisos necesarios para realizar una tarea
+- MFA (Multi-Factor Authentication): capa adicional de seguridad para el acceso a cuentas
+- IAM Role vs IAM User:
+  - IAM User: para personas o aplicaciones que necesitan acceso permanente
+  - IAM Role: para acceso temporal o para servicios de AWS que necesitan permisos (ej. EC2 asumiendo un rol para acceder a S3)
+- Access Keys: credenciales para acceso programático (CLI, SDK); compuestas por Access Key ID y Secret Access Key
+- IAM best practices:
+  - No usar el usuario root para tareas cotidianas
+  - Habilitar MFA en la cuenta root y usuarios con privilegios
+  - Rotar las access keys regularmente
+  - Usar roles en lugar de access keys cuando sea posible
+  - Aplicar el principio de mínimo privilegio
+
+---
+
 {RCA_CONTEXTO}
 
 Reglas importantes:
@@ -122,14 +148,20 @@ def chat():
     data = request.json
     historial = data.get("historial", [])
 
-    respuesta = client.chat.completions.create(
-        model="meta-llama-3.1-8b-instruct",
-        messages=[{"role": "system", "content": SYSTEM_PROMPT}] + historial,
-        temperature=0.7,
-    )
+    def generar():
+        stream = client.chat.completions.create(
+            model="meta-llama-3.1-8b-instruct",
+            messages=[{"role": "system", "content": SYSTEM_PROMPT}] + historial,
+            temperature=0.7,
+            stream=True,
+        )
+        for chunk in stream:
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield f"data: {json.dumps({'texto': delta})}\n\n"
+        yield "data: [DONE]\n\n"
 
-    mensaje = respuesta.choices[0].message.content
-    return jsonify({"respuesta": mensaje})
+    return Response(stream_with_context(generar()), mimetype="text/event-stream")
 
 if __name__ == "__main__":
     print("CloudGuide servidor iniciado en http://127.0.0.1:5000")

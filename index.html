@@ -515,6 +515,25 @@
     if (t) t.remove();
   }
 
+
+  function crearBurbuja() {
+    quitarWelcome();
+    const div = document.createElement("div");
+    div.className = "message bot";
+
+    const avatarDiv = document.createElement("div");
+    avatarDiv.className = "avatar bot-av";
+    avatarDiv.textContent = "CG";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    div.appendChild(avatarDiv);
+    div.appendChild(bubble);
+    chatEl.appendChild(div);
+    return bubble;
+  }
+
   async function enviar() {
     const texto = inputEl.value.trim();
     if (!texto || esperando) return;
@@ -536,12 +555,38 @@
         body: JSON.stringify({ historial })
       });
 
-      const data = await res.json();
       quitarTyping();
+      const bubble = crearBurbuja();
 
-      const respuesta = data.respuesta;
-      historial.push({ role: "assistant", content: respuesta });
-      agregarMensaje("bot", respuesta);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let textoCompleto = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value);
+        const lineas = chunk.split("\n");
+
+        for (const linea of lineas) {
+          if (linea.startsWith("data: ")) {
+            const data = linea.slice(6).trim();
+            if (data === "[DONE]") break;
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.texto) {
+                textoCompleto += parsed.texto;
+                bubble.innerHTML = marked.parse(textoCompleto);
+                chatEl.scrollTop = chatEl.scrollHeight;
+              }
+            } catch {}
+          }
+        }
+      }
+
+      bubble.querySelectorAll("pre code").forEach(el => hljs.highlightElement(el));
+      historial.push({ role: "assistant", content: textoCompleto });
 
     } catch (err) {
       quitarTyping();

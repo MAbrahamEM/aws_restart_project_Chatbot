@@ -23,6 +23,8 @@ pip install openai flask flask-cors openpyxl
 Proyecto/
 ├── servidor.py       # Backend en Python (Flask)
 ├── index.html        # Interfaz web del chat
+├── mejora.html       # Página extra de distracción
+├── FP.png            # Imagen usada en mejora.html
 ├── RCA.xlsx          # Documento de casos reales del curso (no incluido en el repo)
 └── README.md
 ```
@@ -71,9 +73,9 @@ El proyecto tiene tres componentes principales:
 
 **LM Studio** corre el modelo de IA localmente en la máquina, sin depender de servicios externos ni APIs de pago. Expone el modelo a través de un servidor local compatible con la API de OpenAI.
 
-**servidor.py** es el backend desarrollado en Python con Flask. Se encarga de recibir las preguntas desde la interfaz web, construir el historial de conversación, y enviar las peticiones al modelo con un system prompt especializado en AWS. También lee el archivo `RCA.xlsx` al arrancar y lo incorpora al contexto del modelo, permitiéndole referenciar casos reales documentados por estudiantes del curso.
+**servidor.py** es el backend desarrollado en Python con Flask. Se encarga de recibir las preguntas desde la interfaz web, construir el historial de conversación, y enviar las peticiones al modelo con un system prompt especializado en AWS con soporte de streaming. También lee el archivo `RCA.xlsx` al arrancar y lo incorpora al contexto del modelo, permitiéndole referenciar casos reales documentados por estudiantes del curso.
 
-**index.html** es la interfaz web del chat. Renderiza las respuestas del modelo en formato Markdown, muestra el historial de conversación con burbujas de mensaje, e incluye accesos directos a preguntas frecuentes sobre EC2 y S3.
+**index.html** es la interfaz web del chat. Renderiza las respuestas del modelo en formato Markdown con streaming — el texto aparece palabra por palabra en tiempo real. Incluye historial de conversación con burbujas de mensaje y accesos directos a preguntas frecuentes.
 
 ### Modelo utilizado
 
@@ -103,10 +105,25 @@ Se eligió **Meta Llama 3.1 8B Instruct** por estar optimizado para seguir instr
 - Replicación entre regiones (CRR) y dentro de la misma región (SRR)
 - Cifrado: SSE-S3, SSE-KMS, SSE-C
 
+**IAM (Identity and Access Management)**
+- Qué es IAM y para qué sirve
+- Usuarios, grupos y roles
+- Políticas (Policies): administradas por AWS, por el cliente e inline
+- Principio de mínimo privilegio
+- MFA (Multi-Factor Authentication)
+- IAM Role vs IAM User
+- Access Keys
+- IAM best practices
+
+### Mejoras implementadas
+
+- **Streaming**: las respuestas del chatbot aparecen palabra por palabra en tiempo real, mejorando la experiencia de uso.
+
 ### Hoja de ruta
 
 - [x] EC2
 - [x] S3
-- [ ] IAM
+- [x] IAM
+- [x] Streaming
 - [ ] VPC
-- [ ] Más servicios según avance del curso
+- [ ] RAG con documentación oficial de AWS
