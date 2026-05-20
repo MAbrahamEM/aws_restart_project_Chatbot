@@ -57,6 +57,14 @@ Si el archivo `RCA.xlsx` está presente, verás:
 CloudGuide servidor iniciado en http://127.0.0.1:5000
 ```
 
+Por cada pregunta que se haga, la terminal mostrará el estado del RAG:
+
+```
+✅ RAG: documentación encontrada para 'tu pregunta...'
+⚠️  RAG: no se encontró documentación útil para 'tu pregunta...'
+⚠️  RAG: no se pudo obtener documentación (error)
+```
+
 ### 3. Abrir la interfaz
 
 Abre el archivo `index.html` directamente en tu navegador. El chatbot estará listo para recibir preguntas.
@@ -69,11 +77,13 @@ CloudGuide nació como proyecto final de un curso de AWS re/Start. El objetivo e
 
 ### ¿Cómo funciona?
 
-El proyecto tiene tres componentes principales:
+El proyecto tiene cuatro componentes principales:
 
 **LM Studio** corre el modelo de IA localmente en la máquina, sin depender de servicios externos ni APIs de pago. Expone el modelo a través de un servidor local compatible con la API de OpenAI.
 
-**servidor.py** es el backend desarrollado en Python con Flask. Se encarga de recibir las preguntas desde la interfaz web, construir el historial de conversación, y enviar las peticiones al modelo con un system prompt especializado en AWS con soporte de streaming. También lee el archivo `RCA.xlsx` al arrancar y lo incorpora al contexto del modelo, permitiéndole referenciar casos reales documentados por estudiantes del curso.
+**servidor.py** es el backend desarrollado en Python con Flask. Se encarga de recibir las preguntas desde la interfaz web, consultar la documentación de AWS via RAG, construir el historial de conversación, y enviar las peticiones al modelo con streaming. También lee el archivo `RCA.xlsx` al arrancar y lo incorpora al contexto del modelo.
+
+**RAG (Retrieval-Augmented Generation)** es un mecanismo que busca información en la documentación oficial de AWS (`docs.aws.amazon.com`) con cada pregunta del usuario. Si encuentra contenido relevante, lo adjunta al contexto del modelo para enriquecer la respuesta. Si no hay internet o la búsqueda falla, el sistema continúa funcionando normalmente con el contenido del system prompt. El resultado del RAG se muestra en la terminal en tiempo real.
 
 **index.html** es la interfaz web del chat. Renderiza las respuestas del modelo en formato Markdown con streaming — el texto aparece palabra por palabra en tiempo real. Incluye historial de conversación con burbujas de mensaje y accesos directos a preguntas frecuentes.
 
@@ -89,41 +99,40 @@ Se eligió **Meta Llama 3.1 8B Instruct** por estar optimizado para seguir instr
 - AMIs (Amazon Machine Images)
 - Security Groups y Key Pairs
 - Opciones de compra: On-Demand, Reserved, Spot, Dedicated
-- Elastic IP
-- Estados de una instancia
-- EBS (Elastic Block Store)
-- User Data y metadatos de instancia
+- Elastic IP, estados de una instancia, EBS, User Data
 
 **S3 (Simple Storage Service)**
 - Qué es S3 y para qué sirve
 - Buckets y objetos
 - Clases de almacenamiento: Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier y Deep Archive
-- Permisos y políticas de acceso: Bucket policies, ACLs, Block Public Access
-- Versionado y ciclo de vida de objetos
-- Hosting de sitios estáticos
-- URLs prefirmadas (Presigned URLs)
-- Replicación entre regiones (CRR) y dentro de la misma región (SRR)
-- Cifrado: SSE-S3, SSE-KMS, SSE-C
+- Permisos: Bucket policies, ACLs, Block Public Access
+- Versionado, ciclo de vida, hosting estático, Presigned URLs, replicación y cifrado
 
 **IAM (Identity and Access Management)**
 - Qué es IAM y para qué sirve
 - Usuarios, grupos y roles
-- Políticas (Policies): administradas por AWS, por el cliente e inline
-- Principio de mínimo privilegio
-- MFA (Multi-Factor Authentication)
-- IAM Role vs IAM User
-- Access Keys
-- IAM best practices
+- Políticas: administradas por AWS, por el cliente e inline
+- Principio de mínimo privilegio, MFA, Access Keys y best practices
+
+**VPC (Virtual Private Cloud)**
+- Qué es VPC y para qué sirve
+- Subnets públicas y privadas
+- Internet Gateway, Route Tables
+- NAT Gateway vs NAT Instance
+- Security Groups vs NACLs
+- VPC Peering, VPC Endpoints (Gateway e Interface)
+- VPN y Direct Connect
 
 ### Mejoras implementadas
 
-- **Streaming**: las respuestas del chatbot aparecen palabra por palabra en tiempo real, mejorando la experiencia de uso.
+- **Streaming**: las respuestas aparecen palabra por palabra en tiempo real
+- **RAG**: búsqueda automática en la documentación oficial de AWS para enriquecer respuestas, con indicadores en terminal sobre si la búsqueda fue exitosa o no
 
 ### Hoja de ruta
 
 - [x] EC2
 - [x] S3
 - [x] IAM
+- [x] VPC
 - [x] Streaming
-- [ ] VPC
-- [ ] RAG con documentación oficial de AWS
+- [x] RAG con documentación oficial de AWS

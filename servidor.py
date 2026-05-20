@@ -4,6 +4,9 @@ from openai import OpenAI
 import openpyxl
 import os
 import json
+import urllib.request
+import urllib.parse
+import re
 
 app = Flask(__name__)
 CORS(app)
@@ -58,9 +61,35 @@ def cargar_rca():
     print(f"✅ RCA cargado: {len(casos)} casos encontrados.")
     return texto
 
+def buscar_en_aws(pregunta):
+    try:
+        query = urllib.parse.quote(f"site:docs.aws.amazon.com {pregunta}")
+        url = f"https://api.duckduckgo.com/?q={query}&format=json&no_html=1&skip_disambig=1"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+
+        with urllib.request.urlopen(req, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+
+        fragmentos = []
+
+        if data.get("AbstractText"):
+            fragmentos.append(data["AbstractText"])
+
+        for result in data.get("RelatedTopics", [])[:5]:
+            if isinstance(result, dict) and result.get("Text"):
+                fragmentos.append(result["Text"])
+
+        if fragmentos:
+            contenido = "\n".join(fragmentos)
+            print(f"✅ RAG: documentación encontrada para '{pregunta[:50]}...'")
+            return f"Información adicional encontrada en la documentación oficial de AWS:\n{contenido}"
+    except Exception:
+        pass
+    return ""
+
 RCA_CONTEXTO = cargar_rca()
 
-SYSTEM_PROMPT = f"""Eres CloudGuide, un asistente especializado en AWS diseñado para ayudar a estudiantes que están repasando para su certificación de AWS.
+SYSTEM_PROMPT_BASE = """Eres CloudGuide, un asistente especializado en AWS diseñado para ayudar a estudiantes que están repasando para su certificación de AWS.
 
 Tienes conocimiento profundo sobre los siguientes servicios de AWS:
 
@@ -121,8 +150,8 @@ Tienes conocimiento profundo sobre los siguientes servicios de AWS:
 - MFA (Multi-Factor Authentication): capa adicional de seguridad para el acceso a cuentas
 - IAM Role vs IAM User:
   - IAM User: para personas o aplicaciones que necesitan acceso permanente
-  - IAM Role: para acceso temporal o para servicios de AWS que necesitan permisos (ej. EC2 asumiendo un rol para acceder a S3)
-- Access Keys: credenciales para acceso programático (CLI, SDK); compuestas por Access Key ID y Secret Access Key
+  - IAM Role: para acceso temporal o para servicios de AWS que necesitan permisos
+- Access Keys: credenciales para acceso programático (CLI, SDK)
 - IAM best practices:
   - No usar el usuario root para tareas cotidianas
   - Habilitar MFA en la cuenta root y usuarios con privilegios
@@ -132,7 +161,29 @@ Tienes conocimiento profundo sobre los siguientes servicios de AWS:
 
 ---
 
-{RCA_CONTEXTO}
+## VPC (Virtual Private Cloud)
+
+- Qué es VPC y para qué sirve: red virtual privada dentro de AWS donde puedes lanzar recursos de forma aislada
+- Subnets:
+  - Subnet pública: tiene acceso directo a internet a través de un Internet Gateway
+  - Subnet privada: no tiene acceso directo a internet; los recursos solo son accesibles internamente
+- Internet Gateway (IGW): componente que permite la comunicación entre una VPC y el internet
+- Route Tables: tablas que definen hacia dónde se enruta el tráfico dentro de la VPC
+- NAT Gateway: permite que instancias en subnets privadas accedan a internet sin ser accesibles desde afuera
+- NAT Instance: alternativa más antigua al NAT Gateway, administrada por el usuario
+- Security Groups vs NACLs:
+  - Security Groups: firewall a nivel de instancia, stateful (recuerda el estado de la conexión)
+  - NACLs (Network Access Control Lists): firewall a nivel de subnet, stateless (no recuerda el estado)
+- VPC Peering: conexión entre dos VPCs que permite que se comuniquen como si estuvieran en la misma red
+- VPC Endpoints: permiten conectarse a servicios de AWS (como S3) sin salir a internet
+  - Gateway Endpoint: para S3 y DynamoDB
+  - Interface Endpoint: para otros servicios de AWS usando PrivateLink
+- VPN (Virtual Private Network): conexión segura entre una red on-premises y una VPC a través de internet
+- Direct Connect: conexión dedicada y privada entre instalaciones on-premises y AWS, sin usar internet público
+
+---
+
+{rca}
 
 Reglas importantes:
 - Responde siempre en español
@@ -148,10 +199,22 @@ def chat():
     data = request.json
     historial = data.get("historial", [])
 
+    ultima_pregunta = ""
+    for msg in reversed(historial):
+        if msg["role"] == "user":
+            ultima_pregunta = msg["content"]
+            break
+
+    rag_contexto = buscar_en_aws(ultima_pregunta)
+
+    system_prompt = SYSTEM_PROMPT_BASE.format(rca=RCA_CONTEXTO)
+    if rag_contexto:
+        system_prompt += f"\n\n---\n\n{rag_contexto}"
+
     def generar():
         stream = client.chat.completions.create(
             model="meta-llama-3.1-8b-instruct",
-            messages=[{"role": "system", "content": SYSTEM_PROMPT}] + historial,
+            messages=[{"role": "system", "content": system_prompt}] + historial,
             temperature=0.7,
             stream=True,
         )
