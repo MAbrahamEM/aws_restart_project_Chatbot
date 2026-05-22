@@ -1,6 +1,11 @@
 # Datos sensibles del curso
 RCA.xlsx
 
+# Archivos comentados (solo para estudio, no para el repo)
+servidor_comentado.py
+index_comentado.html
+mejora_comentado.html
+
 # Python
 __pycache__/
 *.py[cod]

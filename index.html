@@ -81,6 +81,44 @@
       color: var(--accent);
     }
 
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+    }
+
+    .badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      padding: 2px 7px;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
     .status {
       display: flex;
       align-items: center;
@@ -88,6 +126,11 @@
       font-size: 12px;
       color: var(--muted);
       font-family: var(--font-mono);
+    }
+
+    .status-dot.offline {
+      background: var(--accent);
+      animation: none;
     }
 
     .status-dot {
@@ -397,9 +440,18 @@
     <div class="logo-icon">CG</div>
     <div class="logo-text">Cloud<span>Guide</span></div>
   </div>
-  <div class="status">
-    <div class="status-dot"></div>
-    EC2 · meta-llama-3.1-8b
+  <div class="header-right">
+    <div class="badges">
+      <span class="badge">EC2</span>
+      <span class="badge">S3</span>
+      <span class="badge">IAM</span>
+      <span class="badge">VPC</span>
+    </div>
+    <button class="clear-btn" onclick="limpiarChat()" title="Limpiar conversación">↺ Limpiar</button>
+    <div class="status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Conectando...</span>
+    </div>
   </div>
 </header>
 
@@ -407,14 +459,16 @@
   <div class="welcome" id="welcome">
     <div class="welcome-icon">☁️</div>
     <h2>Listo para repasar AWS</h2>
-    <p>Pregúntame cualquier cosa sobre EC2 y servicios de AWS. Estoy aquí para ayudarte a preparar tu certificación.</p>
+    <p>Pregúntame cualquier cosa sobre <strong>EC2, S3, IAM o VPC</strong>. Estoy aquí para ayudarte a preparar tu certificación.</p>
     <div class="chips">
       <div class="chip" onclick="sendChip(this)">¿Qué es EC2?</div>
-      <div class="chip" onclick="sendChip(this)">Tipos de instancias</div>
       <div class="chip" onclick="sendChip(this)">On-Demand vs Reserved vs Spot</div>
-      <div class="chip" onclick="sendChip(this)">¿Qué es una AMI?</div>
-      <div class="chip" onclick="sendChip(this)">Security Groups</div>
-      <div class="chip" onclick="sendChip(this)">Guíame para lanzar una instancia</div>
+      <div class="chip" onclick="sendChip(this)">¿Qué es S3?</div>
+      <div class="chip" onclick="sendChip(this)">Clases de almacenamiento S3</div>
+      <div class="chip" onclick="sendChip(this)">¿Qué es IAM?</div>
+      <div class="chip" onclick="sendChip(this)">IAM Role vs IAM User</div>
+      <div class="chip" onclick="sendChip(this)">¿Qué es una VPC?</div>
+      <div class="chip" onclick="sendChip(this)">Security Groups vs NACLs</div>
     </div>
   </div>
 </div>
@@ -437,9 +491,52 @@
   const chatEl = document.getElementById("chat");
   const inputEl = document.getElementById("input");
   const sendBtn = document.getElementById("send");
+  const statusDot = document.getElementById("status-dot");
+  const statusText = document.getElementById("status-text");
 
   let historial = [];
   let esperando = false;
+
+  // Verificar conexión con el servidor al cargar la página
+  async function verificarServidor() {
+    try {
+      const res = await fetch("http://127.0.0.1:5000/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ historial: [{ role: "user", content: "ping" }] })
+      });
+      if (res.ok || res.status === 200) {
+        statusDot.classList.remove("offline");
+        statusText.textContent = "EC2 · S3 · IAM · VPC";
+      }
+    } catch {
+      statusDot.classList.add("offline");
+      statusText.textContent = "Servidor no disponible";
+    }
+  }
+
+  verificarServidor();
+
+  // Limpiar el historial y volver a la pantalla de bienvenida
+  function limpiarChat() {
+    historial = [];
+    chatEl.innerHTML = `
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">☁️</div>
+        <h2>Listo para repasar AWS</h2>
+        <p>Pregúntame cualquier cosa sobre <strong>EC2, S3, IAM o VPC</strong>. Estoy aquí para ayudarte a preparar tu certificación.</p>
+        <div class="chips">
+          <div class="chip" onclick="sendChip(this)">¿Qué es EC2?</div>
+          <div class="chip" onclick="sendChip(this)">On-Demand vs Reserved vs Spot</div>
+          <div class="chip" onclick="sendChip(this)">¿Qué es S3?</div>
+          <div class="chip" onclick="sendChip(this)">Clases de almacenamiento S3</div>
+          <div class="chip" onclick="sendChip(this)">¿Qué es IAM?</div>
+          <div class="chip" onclick="sendChip(this)">IAM Role vs IAM User</div>
+          <div class="chip" onclick="sendChip(this)">¿Qué es una VPC?</div>
+          <div class="chip" onclick="sendChip(this)">Security Groups vs NACLs</div>
+        </div>
+      </div>`;
+  }
 
   // Auto-resize textarea
   inputEl.addEventListener("input", () => {
